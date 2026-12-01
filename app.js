@@ -28,6 +28,7 @@ const state = {
   projectId: null,
   tasks: [],
   projects: [],
+  commentCounts: {}, // task_id -> number of comments
   areaList: [...KNOWN_AREAS],
   loaded: false,
 };
@@ -90,6 +91,7 @@ function toast(message, action) {
 
 const ICON_CHECK = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const ICON_NOTES = `<svg class="notes-icon" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>`;
+const ICON_COMMENT = `<svg class="notes-icon" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>`;
 
 // ---------- Auth ----------
 
@@ -124,14 +126,17 @@ $("signout").addEventListener("click", () => db.auth.signOut());
 
 async function load() {
   if (!state.tasks.length) $("status-line").textContent = "Loading…";
-  const [tasks, projects] = await Promise.all([
+  const [tasks, projects, comments] = await Promise.all([
     db.from("tasks").select(TASK_COLS).is("deleted_at", null).limit(5000),
     db.from("projects").select("id,name,status,summary,target_date,areas").is("deleted_at", null).order("name"),
+    db.from("task_comments").select("task_id").is("deleted_at", null).limit(20000),
   ]);
   const err = tasks.error || projects.error;
   if (err) { $("status-line").textContent = "Couldn't load: " + err.message; return; }
   state.tasks = tasks.data;
   state.projects = projects.data;
+  state.commentCounts = {};
+  for (const c of comments.data || []) state.commentCounts[c.task_id] = (state.commentCounts[c.task_id] || 0) + 1;
   for (const item of [...state.tasks, ...state.projects])
     for (const a of item.areas || []) if (!state.areaList.includes(a)) state.areaList.push(a);
   $("status-line").textContent = "";
@@ -229,6 +234,8 @@ function taskCard(t) {
   if (t.project_id && !state.projectId && projectName(t.project_id)) meta.push(`<span>${esc(projectName(t.project_id))}</span>`);
   meta.push(areaTags(t));
   if (notesOf(t) || t.description) meta.push(`<span title="Has notes">${ICON_NOTES}</span>`);
+  const nComments = state.commentCounts[t.id];
+  if (nComments) meta.push(`<span title="${nComments} comment${nComments > 1 ? "s" : ""}">${ICON_COMMENT} ${nComments}</span>`);
   return `<article class="card sq ${urgency(t)} ${isDone(t) ? "done" : ""}" data-task="${esc(t.id)}">
     <button class="check" data-check="${esc(t.id)}" aria-label="${isDone(t) ? "Mark not done" : "Mark done"}">${ICON_CHECK}</button>
     <div class="body">
@@ -439,9 +446,80 @@ function openEditor(task) {
   $("editor-complete").hidden = !task;
   $("editor-complete").textContent = task && isDone(task) ? "Mark not done" : "Mark done";
   $("editor-save").textContent = task ? "Save" : "Add task";
+  $("comments").hidden = !task;
+  $("comment-list").innerHTML = "";
+  $("comment-error").textContent = "";
+  commentForm.body.value = "";
   editor.showModal();
-  if (!task) form.title.focus();
+  if (task) loadComments(task.id);
+  else form.title.focus();
 }
+
+// ---------- Comments ----------
+
+const commentForm = $("comment-form");
+let comments = [];
+
+function fmtStamp(iso) {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return `${fmtDate(ymd(d))}, ${time}`;
+}
+
+function renderComments() {
+  $("comment-list").innerHTML = comments.map((c) => `<li class="comment">
+    <div class="comment-body">${esc(c.body)}</div>
+    <div class="comment-meta"><span>${esc(fmtStamp(c.created_at))}</span><button type="button" data-delete-comment="${esc(c.id)}">Delete</button></div>
+  </li>`).join("");
+}
+
+async function loadComments(taskId) {
+  const { data, error } = await db.from("task_comments").select("id,body,created_at")
+    .eq("task_id", taskId).is("deleted_at", null).order("created_at");
+  if (editing?.id !== taskId) return; // editor moved on to another task
+  if (error) { $("comment-error").textContent = "Couldn't load comments: " + error.message; return; }
+  comments = data;
+  renderComments();
+}
+
+function bumpCount(taskId, delta) {
+  state.commentCounts[taskId] = Math.max(0, (state.commentCounts[taskId] || 0) + delta);
+}
+
+commentForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = commentForm.body.value.trim();
+  if (!body || !editing) return;
+  const btn = commentForm.querySelector("button");
+  btn.disabled = true;
+  $("comment-error").textContent = "";
+  const taskId = editing.id;
+  const { data, error } = await db.from("task_comments").insert({ task_id: taskId, body }).select("id,body,created_at");
+  btn.disabled = false;
+  if (error) { $("comment-error").textContent = "Couldn't add comment: " + error.message; return; }
+  commentForm.body.value = "";
+  bumpCount(taskId, 1);
+  if (editing?.id === taskId) { comments.push(data[0]); renderComments(); }
+  render();
+});
+
+// Cmd/Ctrl+Enter posts the comment; plain Enter makes a new line.
+commentForm.body.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); commentForm.requestSubmit(); }
+});
+
+$("comment-list").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-delete-comment]");
+  if (!b || !confirm("Delete this comment?")) return;
+  const id = b.dataset.deleteComment;
+  const taskId = editing.id;
+  const { error } = await db.from("task_comments").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+  if (error) { $("comment-error").textContent = "Couldn't delete: " + error.message; return; }
+  comments = comments.filter((c) => c.id !== id);
+  bumpCount(taskId, -1);
+  renderComments();
+  render();
+});
 
 $("add-btn").addEventListener("click", () => openEditor(null));
 form.addEventListener("click", (e) => {
@@ -452,7 +530,12 @@ form.addEventListener("click", (e) => {
   $("editor-error").textContent = "";
 });
 $("editor-cancel").addEventListener("click", () => editor.close());
-editor.addEventListener("click", (e) => { if (e.target === editor) editor.close(); }); // backdrop tap
+// Close on a backdrop tap. The dialog's own padding also reports target === editor, so check the position.
+editor.addEventListener("click", (e) => {
+  if (e.target !== editor) return;
+  const r = editor.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) editor.close();
+});
 
 $("editor-complete").addEventListener("click", async () => {
   const t = editing;

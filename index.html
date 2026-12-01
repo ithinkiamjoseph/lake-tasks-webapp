@@ -87,6 +87,16 @@
         <button type="submit" class="primary" id="editor-save">Save</button>
       </div>
     </form>
+
+    <section id="comments" class="comments" hidden>
+      <span class="field-label">Comments</span>
+      <ol id="comment-list" class="comment-list"></ol>
+      <form id="comment-form" class="comment-form" novalidate>
+        <textarea name="body" rows="2" placeholder="Add a comment…"></textarea>
+        <button type="submit" class="primary">Comment</button>
+      </form>
+      <p id="comment-error" class="error" role="alert"></p>
+    </section>
   </dialog>
 
   <div id="toast" class="toast sq" hidden></div>

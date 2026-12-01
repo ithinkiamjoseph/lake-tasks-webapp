@@ -5,6 +5,7 @@ A web view of Lake tasks and projects from the `core` schema in Supabase. It has
 - **Tasks**: open tasks in a single list. Tap the checkbox to complete a task (with undo), or tap the task to edit its title, notes, due and do dates, project, priority, and areas. Use + to add a task. Filter by areas (multi-select) and sort from the icons at the top right.
 - **Projects**: progress and target dates. Tap a project to see its tasks.
 - **Logbook**: completed tasks, newest first, grouped by day.
+- **Comments**: every task has a timeline of comments at the bottom of its editor (Cmd/Ctrl+Enter posts). They are stored in `core.task_comments`, which anyone who can see the task can read.
 - Sign in with the same email and password as `lake login`. Row-level security limits the data to your account. The publishable key in `config.js` is meant to be public.
 - Notes are stored in `metadata.notes`, the same field `lake tasks` uses, so they sync both ways. The data refreshes when you return to the tab.
 
