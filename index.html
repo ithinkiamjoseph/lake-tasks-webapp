@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lake">
+  <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <title>Lake</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="login" class="login" hidden>
+    <form id="login-form" class="sq login-card">
+      <h1>Lake</h1>
+      <input type="email" name="email" placeholder="Email" autocomplete="username" required>
+      <input type="password" name="password" placeholder="Password" autocomplete="current-password" required>
+      <button type="submit" class="primary">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="app" hidden>
+    <header class="top">
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="tasks">Tasks</button>
+        <button role="tab" data-tab="projects">Projects</button>
+        <button role="tab" data-tab="logbook">Logbook</button>
+      </nav>
+      <div class="tools">
+        <div class="pop">
+          <button id="area-btn" class="icon" aria-label="Filter by area" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          </button>
+          <div id="area-menu" class="menu sq" hidden></div>
+        </div>
+        <div class="pop" id="sort-wrap">
+          <button id="sort-btn" class="icon" aria-label="Sort" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
+          </button>
+          <div id="sort-menu" class="menu sq" hidden></div>
+        </div>
+        <button id="add-btn" class="icon" aria-label="New task">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="context" class="context" hidden></div>
+    <p id="status-line" class="status-line"></p>
+    <section id="list" class="list"></section>
+
+    <footer class="foot"><button id="signout" class="link">Sign out</button></footer>
+  </div>
+
+  <dialog id="editor" class="sq sheet">
+    <form id="editor-form" method="dialog">
+      <input name="title" class="title-input" placeholder="Task name" autocomplete="off" required>
+      <textarea name="notes" placeholder="Notes" rows="4"></textarea>
+      <p id="editor-desc" class="desc-readonly" hidden></p>
+
+      <div class="field-grid">
+        <label>Due <input type="date" name="due_date"></label>
+        <label>Do <input type="date" name="do_date"></label>
+        <label>Project <select name="project_id"></select></label>
+        <label>Priority
+          <select name="priority">
+            <option value="1">P1</option>
+            <option value="2">P2</option>
+            <option value="3">P3</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Areas</span>
+        <div id="editor-areas" class="area-toggles"></div>
+      </div>
+
+      <p id="editor-error" class="error" role="alert"></p>
+      <div class="sheet-actions">
+        <button type="button" id="editor-complete" class="secondary"></button>
+        <span class="spacer"></span>
+        <button type="button" id="editor-cancel" class="secondary">Cancel</button>
+        <button type="submit" class="primary" id="editor-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast sq" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
