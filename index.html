@@ -56,14 +56,14 @@
   </div>
 
   <dialog id="editor" class="sq sheet">
-    <form id="editor-form" method="dialog">
-      <input name="title" class="title-input" placeholder="Task name" autocomplete="off" required>
+    <form id="editor-form" method="dialog" novalidate>
+      <input name="title" class="title-input" placeholder="Task name" autocomplete="off">
       <textarea name="notes" placeholder="Notes" rows="4"></textarea>
       <p id="editor-desc" class="desc-readonly" hidden></p>
 
       <div class="field-grid">
-        <label>Due <input type="date" name="due_date"></label>
-        <label>Do <input type="date" name="do_date"></label>
+        <label>Due <span class="date-wrap"><input type="date" name="due_date"><button type="button" class="date-clear" data-clear="due_date" aria-label="Clear due date">×</button></span></label>
+        <label>Do <span class="date-wrap"><input type="date" name="do_date"><button type="button" class="date-clear" data-clear="do_date" aria-label="Clear do date">×</button></span></label>
         <label>Project <select name="project_id"></select></label>
         <label>Priority
           <select name="priority">

@@ -444,6 +444,13 @@ function openEditor(task) {
 }
 
 $("add-btn").addEventListener("click", () => openEditor(null));
+form.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-clear]");
+  if (!b) return;
+  e.preventDefault(); // the button sits inside a <label>; don't re-open the date picker
+  form[b.dataset.clear].value = "";
+  $("editor-error").textContent = "";
+});
 $("editor-cancel").addEventListener("click", () => editor.close());
 editor.addEventListener("click", (e) => { if (e.target === editor) editor.close(); }); // backdrop tap
 
@@ -457,6 +464,13 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const title = form.title.value.trim();
   if (!title) { $("editor-error").textContent = "Enter a task name."; return; }
+  // Safari can leave a date field half-filled (e.g. 12/dd/yyyy); its value is then "" but it's not empty.
+  for (const [name, text] of [["due_date", "Due"], ["do_date", "Do"]]) {
+    if (form[name].validity.badInput) {
+      $("editor-error").textContent = `${text} date is incomplete. Finish it or tap × to clear it.`;
+      return;
+    }
+  }
   const fields = {
     title,
     due_date: form.due_date.value || null,
